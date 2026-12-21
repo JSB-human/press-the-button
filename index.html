@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f6f3" />
+  <title>버튼을 눌러보세요 — 50단계</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell" data-chapter="1">
+    <!-- Minimal Floating Top Bar -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1 class="brand-title">버튼을 눌러보세요</h1>
+        <span class="brand-sub" id="chapter-badge">제1실험실 · 입문 억까</span>
+      </div>
+
+      <div class="hud-group" aria-live="polite">
+        <div class="hud-strip">
+          <div class="hud-item">
+            <span class="hud-label">STAGE</span>
+            <span class="hud-value" id="hud-stage">01 / 50</span>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <div class="hud-item">
+            <span class="hud-label">★</span>
+            <span class="hud-value" id="hud-stars">0</span>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <div class="hud-item">
+            <span class="hud-label">TIME</span>
+            <span class="hud-value" id="hud-timer">00:00.0</span>
+          </div>
+          <span class="hud-sep" aria-hidden="true"></span>
+          <div class="hud-item">
+            <span class="hud-label">당함</span>
+            <span class="hud-value is-danger" id="hud-trolls">0</span>
+          </div>
+        </div>
+
+        <button type="button" class="nav-pill" id="btn-stage-map" title="50단계 전체 지도">지도</button>
+        <button type="button" class="nav-pill" id="btn-achievements" title="업적 도감">업적</button>
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="효과음 켜기 또는 끄기" aria-pressed="true" title="효과음 토글">
+          <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="icon-sound-off" class="is-hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Expansive Open Studio Stage -->
+    <main class="main-wrap">
+      <section class="stage-header">
+        <div class="stage-heading">
+          <h2 id="stage-title">1단계: 아주 평범한 버튼</h2>
+          <p id="stage-subtitle">그냥 빨간 버튼을 한 번 누르면 됩니다. 진짜 쉬워요.</p>
+        </div>
+        <div class="stage-actions">
+          <button type="button" class="ghost-btn is-hidden" id="btn-hint">힌트</button>
+          <button type="button" class="ghost-btn" id="btn-prev" title="이전 단계">◀</button>
+          <button type="button" class="ghost-btn" id="btn-next" title="다음 단계">▶</button>
+          <button type="button" class="ghost-btn" id="btn-restart" title="처음부터 다시 시작">초기화</button>
+        </div>
+      </section>
+
+      <section class="arena" id="arena" aria-label="게임 무대">
+        <noscript>
+          <div class="noscript-box">이 게임은 JavaScript가 필요합니다. 브라우저에서 스크립트를 활성화해주세요.</div>
+        </noscript>
+      </section>
+    </main>
+
+    <!-- Sleek Floating Bottom Dock -->
+    <footer class="bottom-dock" id="bottom-bar">
+      <section class="dialogue-bar" id="dialogue-bar" aria-live="polite">
+        <button type="button" class="dialogue-avatar" id="dialogue-avatar" aria-label="버튼 상태">
+          <span class="avatar-face" id="avatar-mood">
+            <span class="eye"><span class="pupil"></span></span>
+            <span class="eye"><span class="pupil"></span></span>
+          </span>
+        </button>
+        <p class="dialogue-text" id="dialogue-text">안녕? 그냥 이 버튼 한 번만 눌러볼래?</p>
+        <span class="streak-pill is-hidden" id="streak-pill">무실수 0연속</span>
+      </section>
+
+      <div class="dock-meta">
+        <span class="footer-note" id="footer-note">규칙은 단 하나: 진짜 버튼을 클릭하세요.</span>
+        <div class="chapter-nav">
+          <div class="chapter-tabs" id="chapter-tabs" aria-label="챕터 선택"></div>
+          <div class="stage-dots" id="stage-dots" aria-label="현재 챕터 스테이지"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 50-Stage Map Modal -->
+  <div class="map-backdrop is-hidden" id="map-modal" role="dialog" aria-modal="true" aria-labelledby="map-title">
+    <div class="map-dialog">
+      <div class="troll-card-head">
+        <span class="troll-card-title" id="map-title">전체 50단계 지도</span>
+        <button type="button" class="troll-close" id="btn-map-close" aria-label="지도 닫기">✕</button>
+      </div>
+      <div class="map-grid" id="map-grid"></div>
+    </div>
+  </div>
+
+  <!-- Achievements Modal -->
+  <div class="map-backdrop is-hidden" id="ach-modal" role="dialog" aria-modal="true" aria-labelledby="ach-title">
+    <div class="map-dialog">
+      <div class="troll-card-head">
+        <span class="troll-card-title" id="ach-title">업적 도감</span>
+        <button type="button" class="troll-close" id="btn-ach-close" aria-label="업적 닫기">✕</button>
+      </div>
+      <div class="ach-grid" id="ach-grid"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="sound.js"></script>
+  <script src="stages-1.js"></script>
+  <script src="stages-2.js"></script>
+  <script src="stages-3.js"></script>
+  <script src="stages-4.js"></script>
+  <script src="stages-5.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
