@@ -1467,3 +1467,17 @@ body {
 .ach-toast { flex-direction:row; align-items:center; gap:7px; padding:6px 12px; min-width:0; box-shadow:none; }
 .ach-toast-desc,.ach-toast:not(:last-child) { display:none; }
 .ach-toast-kicker { color:var(--lemon); }
+
+.guide-link {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:38px; padding:0 14px; color:var(--bg-ink); background:var(--mint);
+  border:var(--edge); border-radius:13px; box-shadow:var(--stamp);
+  text-decoration:none; font-size:.93rem; font-weight:900;
+}
+.guide-link:active { translate:2px 3px; box-shadow:none; }
+@media(max-width:900px) { #btn-hint { margin-right:0; } .guide-link { margin-right:auto; } }
+@media(max-width:380px) {
+  .stage-actions { gap:6px; }
+  .stage-actions .ghost-btn, .guide-link { padding-inline:7px; min-width:35px; }
+  #btn-hint { min-width:52px; }
+}

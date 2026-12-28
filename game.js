@@ -422,6 +422,7 @@
     btnHint.classList.add("is-hidden");
     hudStage.textContent = "50 / 50";
     arena.dataset.stage = "victory";
+    document.getElementById("guide-link").href = "/guide/";
     stageTitle.dataset.number = "★";
     stageTitle.textContent = "50단계 완전 정복! 진짜 엔딩";
     stageSubtitle.textContent = "세상의 모든 반항하는 버튼을 제압했습니다.";
@@ -473,6 +474,7 @@
     arena.innerHTML = "";
     hudStage.textContent = `${String(state.stageIndex + 1).padStart(2, "0")} / ${String(TOTAL_STAGES).padStart(2, "0")}`;
     stageTitle.textContent = def.title.replace(/^\d+단계:\s*/, "");
+    document.getElementById("guide-link").href = "/guide/?stage=" + (state.stageIndex + 1);
     stageTitle.dataset.number = String(state.stageIndex + 1).padStart(2, "0");
     stageSubtitle.textContent = def.subtitle;
     setDialogue(def.intro, "normal");
@@ -545,6 +547,13 @@
   });
 
   loadSave();
+  const entry = new URL(location.href);
+  const requested = Number(entry.searchParams.get("stage"));
+  if (Number.isInteger(requested) && requested >= 1 && requested <= TOTAL_STAGES) {
+    state.stageIndex = requested - 1;
+    entry.searchParams.delete("stage");
+    history.replaceState(null, "", entry);
+  }
   syncStarHud();
   if (TOTAL_STAGES > 0) loadStage(state.stageIndex);
 })();
