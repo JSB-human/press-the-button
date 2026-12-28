@@ -56,13 +56,13 @@
     { id: "first_clear", name: "첫 반항 제압", desc: "1단계 버튼의 훼이크를 뚫고 클리어" },
     { id: "trolled_5", name: "속는 게 취미", desc: "버튼의 함정에 5번 이상 당하기" },
     { id: "trolled_20", name: "인내심 테스트 합격", desc: "함정에 20번 당하고도 안 나가기" },
-    { id: "hint_victim", name: "힌트도 믿지 마라", desc: "가짜 힌트 버튼에 첫 클릭으로 속기" },
+    { id: "hint_victim", name: "실험 노트", desc: "힌트를 처음 펼쳐 보기" },
     { id: "streak_3", name: "무실수 장인", desc: "3개 스테이지 연속으로 안 당하고 클리어" },
     { id: "ch1_clear", name: "1장 정복자", desc: "10단계 1장 보스 격파" },
     { id: "capitalism", name: "자본주의 파괴자", desc: "21단계 100만원 가격표를 깎아 결제" },
     { id: "stars_30", name: "별 사냥꾼", desc: "총 별 30개 이상 수집" },
     { id: "out_of_bounds", name: "화면 밖의 눈", desc: "46단계 대사창에 숨은 버튼 발견" },
-    { id: "all_50", name: "전설의 UI 지배자", desc: "50단계 진 최종 보스 Ω 격파" },
+    { id: "all_50", name: "전설의 UI 지배자", desc: "50개 단계 모두 클리어" },
   ];
 
   const state = {
@@ -78,8 +78,8 @@
     timerRaf: null,
     running: false,
     cleanups: [],
-    hintTimer: null,
-    hintClicks: 0,
+    best: {},
+
     advancing: false,
   };
 
@@ -89,6 +89,8 @@
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
+        if (Number.isInteger(parsed.stageIndex)) state.stageIndex = parsed.stageIndex;
+        state.best = parsed.best || {};
         if (parsed.starsByStage) state.starsByStage = parsed.starsByStage;
         if (Array.isArray(parsed.unlockedAch)) state.unlockedAch = new Set(parsed.unlockedAch);
       }
@@ -98,6 +100,7 @@
   function persistSave() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        stageIndex: state.stageIndex, best: state.best,
         starsByStage: state.starsByStage,
         unlockedAch: [...state.unlockedAch],
       }));
@@ -139,11 +142,10 @@
       const fn = state.cleanups.pop();
       try { fn(); } catch (_) {}
     }
-    if (state.hintTimer) { clearTimeout(state.hintTimer); state.hintTimer = null; }
     arena.classList.remove("is-flipped", "is-shaking", "is-tilted", "is-no-cursor", "is-touch-drag");
     dialogueAvatar.classList.remove("is-hidden-target");
     footerNote.textContent = "규칙은 단 하나: 진짜 버튼을 클릭하세요.";
-    state.advancing = false;
+    closeHint();
   }
 
   function formatTime(ms) {
@@ -156,7 +158,7 @@
   }
 
   function startTimerIfNeeded() {
-    if (state.running) return;
+    if (state.running || state.advancing) return;
     state.running = true;
     state.startedAt = performance.now() - state.elapsedMs;
     const tick = (now) => {
@@ -306,6 +308,7 @@
       dot.type = "button";
       dot.className = "stage-dot";
       dot.setAttribute("aria-label", `${i + 1}단계로 이동`);
+      dot.textContent = i + 1;
       dot.title = `${i + 1}단계: ${STAGES[i].title}`;
       if (state.starsByStage[i]) dot.classList.add("is-done");
       if (i === state.stageIndex) dot.classList.add("is-current");
@@ -315,6 +318,7 @@
   }
 
   function renderStageMap() {
+    document.getElementById("completed").textContent = Object.keys(state.starsByStage).length + " / 50 완료";
     mapGrid.innerHTML = "";
     STAGES.forEach((s, i) => {
       const c = document.createElement("button");
@@ -325,7 +329,7 @@
       if (i === state.stageIndex) c.classList.add("is-current");
       const shortTitle = s.title.replace(/^\d+단계:\s*/, "");
       const starStr = stars > 0 ? "★".repeat(stars) + "☆".repeat(3 - stars) : "☆☆☆";
-      c.innerHTML = `<span class="map-cell-num">${String(i + 1).padStart(2, "0")}</span><span>${shortTitle}</span><span class="map-cell-stars">${starStr}</span>`;
+      c.innerHTML = `<span class="map-cell-num">${String(i + 1).padStart(2, "0")}</span><span>${shortTitle}</span><span class="map-cell-stars">${starStr}</span><small>${state.best[i] ? state.best[i].toFixed(2)+"초" : "—"}</small>`;
       c.addEventListener("click", () => { Sound.click(); mapModal.classList.add("is-hidden"); loadStage(i); });
       mapGrid.appendChild(c);
     });
@@ -345,6 +349,9 @@
   function advanceStage() {
     if (state.advancing) return;
     state.advancing = true;
+    stopTimer();
+    runCleanups();
+    btnHint.disabled = true;
     Sound.stageClear();
 
     const stageTimeSec = (performance.now() - state.stageStartedAt) / 1000;
@@ -352,6 +359,8 @@
     if (state.stageTrolls === 0 && stageTimeSec < 18) earnedStars = 3;
     else if (state.stageTrolls <= 1 && stageTimeSec < 32) earnedStars = 2;
 
+    const best = state.best[state.stageIndex];
+    state.best[state.stageIndex] = Math.min(best ?? Infinity, stageTimeSec);
     const prev = state.starsByStage[state.stageIndex] || 0;
     state.starsByStage[state.stageIndex] = Math.max(prev, earnedStars);
     persistSave();
@@ -370,15 +379,29 @@
     if (state.stageIndex === 9) unlockAchievement("ch1_clear");
     if (state.stageIndex === 20) unlockAchievement("capitalism");
     if (state.stageIndex === 45) unlockAchievement("out_of_bounds");
-    if (state.stageIndex === 49) unlockAchievement("all_50");
+    const complete = Object.keys(state.starsByStage).length === TOTAL_STAGES;
+    if (complete) unlockAchievement("all_50");
 
     const r = arena.getBoundingClientRect();
-    spawnSparks(r.width / 2, r.height / 2);
-
     const banner = document.createElement("div");
     banner.className = "clear-banner";
     banner.innerHTML = `<div class="clear-banner-stars">${"★".repeat(earnedStars)}${"☆".repeat(3 - earnedStars)}</div><div class="clear-banner-title">${state.stageIndex + 1}단계 돌파!</div>`;
-    arena.appendChild(banner);
+    const finish = complete && (state.stageIndex === 49 || !prev);
+    const next = state.stageIndex === TOTAL_STAGES - 1
+      ? STAGES.findIndex((_, i) => !state.starsByStage[i]) : state.stageIndex + 1;
+    banner.innerHTML += `
+      <strong>${stageTimeSec.toFixed(2)}초 · 실수 ${state.stageTrolls}회</strong>
+      <span>${!best || stageTimeSec < best ? "새 최고 기록!" : "최고 " + best.toFixed(2) + "초"} · 누적 별 ${getTotalStars()} / 150</span>
+      <small>★★★ 무실수로 18초 안에 성공</small>
+      <div><button class="ghost-btn">↻ 재도전</button>
+      <button class="ghost-btn proceed">${finish ? "엔딩 보기" : (next + 1) + "단계로 →"}</button></div>`;
+    arena.replaceChildren(banner);
+    spawnSparks(r.width / 2, r.height / 2);
+    renderChapterNav();
+    banner.querySelector("button").onclick = () => loadStage(state.stageIndex);
+    const proceed = banner.querySelector(".proceed");
+    proceed.onclick = () => finish ? showVictory() : loadStage(next);
+    proceed.focus({preventScroll:true});
 
     const clearLines = [
       "으악 눌렸네... 다음 판은 진짜 각오해.",
@@ -389,18 +412,7 @@
     ];
     setDialogue(clearLines[state.stageIndex % clearLines.length], "defeated");
 
-    const next = state.stageIndex + 1;
-    setTimeout(() => {
-      if (next >= TOTAL_STAGES) showVictory();
-      else loadStage(next);
-    }, 560);
-  }
 
-  function getTitleRank(ms, trolls) {
-    if (trolls <= 12 && ms < 240000) return "50단계 전설의 UI 파괴자";
-    if (trolls <= 30) return "강철 멘탈 버튼 조련사";
-    if (trolls <= 60) return "혈압 폭발 인내심의 화신";
-    return "50번 넘게 농락당하고도 끝낸 집념의 사나이";
   }
 
   function showVictory() {
@@ -409,19 +421,20 @@
     Sound.victory();
     btnHint.classList.add("is-hidden");
     hudStage.textContent = "50 / 50";
+    arena.dataset.stage = "victory";
     stageTitle.textContent = "50단계 완전 정복! 진짜 엔딩";
     stageSubtitle.textContent = "세상의 모든 반항하는 버튼을 제압했습니다.";
     setDialogue("완패야... 50단계를 전부 깨다니 당신은 진정한 인간 승리입니다.", "defeated");
     renderChapterNav();
 
-    const rank = getTitleRank(state.elapsedMs, state.trolls);
+    const rank = getTotalStars() === 150 ? "별 150개를 모은 완벽주의자" : "전설의 버튼 조련사";
     arena.innerHTML = `
       <div class="victory-panel">
         <span class="victory-badge">ALL 50 STAGES CLEARED · ★ ${getTotalStars()} / ${TOTAL_STAGES * 3}</span>
         <h3 class="victory-title">${rank}</h3>
         <div class="victory-stats">
-          <div class="stat-box"><span class="stat-box-label">클리어 시간</span><span class="stat-box-val">${formatTime(state.elapsedMs)}</span></div>
-          <div class="stat-box"><span class="stat-box-label">당한 횟수</span><span class="stat-box-val">${state.trolls}회</span></div>
+          <div class="stat-box"><span class="stat-box-label">이번 플레이</span><span class="stat-box-val">${formatTime(state.elapsedMs)}</span></div>
+          <div class="stat-box"><span class="stat-box-label">이번 실수</span><span class="stat-box-val">${state.trolls}회</span></div>
           <div class="stat-box"><span class="stat-box-label">달성 업적</span><span class="stat-box-val">${state.unlockedAch.size} / ${ACHIEVEMENTS.length}</span></div>
         </div>
         <div class="victory-actions">
@@ -444,7 +457,10 @@
   function loadStage(index) {
     runCleanups();
     state.stageIndex = clamp(index, 0, TOTAL_STAGES - 1);
-    state.hintClicks = 0;
+    state.advancing = false;
+    btnHint.disabled = false;
+    stopTimer();
+    persistSave();
     state.stageTrolls = 0;
     state.stageStartedAt = performance.now();
     const def = STAGES[state.stageIndex];
@@ -463,10 +479,11 @@
     btnPrev.disabled = state.stageIndex === 0;
     btnNext.disabled = state.stageIndex === TOTAL_STAGES - 1;
 
-    btnHint.classList.add("is-hidden");
-    state.hintTimer = setTimeout(() => { btnHint.classList.remove("is-hidden"); }, 5500);
+    btnHint.classList.remove("is-hidden");
 
+    arena.dataset.stage = state.stageIndex + 1;
     def.mount(ctx);
+    startTimerIfNeeded();
   }
 
   function resetGame() {
@@ -481,24 +498,32 @@
     loadStage(0);
   }
 
-  btnHint.addEventListener("click", () => {
-    const def = STAGES[state.stageIndex];
-    if (!def) return;
-    state.hintClicks += 1;
-    if (state.hintClicks === 1) {
-      Sound.taunt();
-      unlockAchievement("hint_victim");
-      addTroll("힌트도 사기", 80, 30);
-      setDialogue(def.fakeHint || "힌트: 잘 눌러보세요 ^^", "smug");
-    } else {
-      Sound.click();
-      setDialogue(`진짜 힌트: ${def.hint}`, "normal");
-    }
+  const tip = document.getElementById("tip");
+  function closeHint() {
+    tip.hidden = true;
+    btnHint.textContent = "힌트";
+    btnHint.setAttribute("aria-expanded", "false");
+  }
+  btnHint.onclick = () => {
+    Sound.click();
+    if (!tip.hidden) return closeHint();
+    tip.textContent = STAGES[state.stageIndex].hint;
+    tip.style.setProperty("--head", arena.offsetTop + "px");
+    tip.hidden = false;
+    btnHint.textContent = "닫기";
+    btnHint.setAttribute("aria-expanded", "true");
+    unlockAchievement("hint_victim");
+  };
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (!mapModal.classList.contains("is-hidden")) btnMapClose.click();
+    else if (!achModal.classList.contains("is-hidden")) btnAchClose.click();
+    else closeHint();
   });
 
   btnPrev.addEventListener("click", () => { if (state.stageIndex > 0) { Sound.click(); loadStage(state.stageIndex - 1); } });
   btnNext.addEventListener("click", () => { if (state.stageIndex < TOTAL_STAGES - 1) { Sound.click(); loadStage(state.stageIndex + 1); } });
-  btnRestart.addEventListener("click", () => { Sound.click(); resetGame(); });
+  btnRestart.addEventListener("click", () => { Sound.click(); loadStage(state.stageIndex); });
 
   btnStageMap.addEventListener("click", () => { Sound.click(); renderStageMap(); mapModal.classList.remove("is-hidden"); });
   btnMapClose.addEventListener("click", () => { Sound.click(); mapModal.classList.add("is-hidden"); });
@@ -519,5 +544,5 @@
 
   loadSave();
   syncStarHud();
-  if (TOTAL_STAGES > 0) loadStage(0);
+  if (TOTAL_STAGES > 0) loadStage(state.stageIndex);
 })();

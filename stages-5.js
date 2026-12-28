@@ -193,17 +193,20 @@ window.STAGES_CH5 = [
     subtitle: "숫자 위치를 2초간 외운 뒤, 1번부터 6번까지 순서대로 누르세요!",
     intro: "2초 뒤에 다 뒤집는다~ 순서대로 누를 수 있겠어?",
     fakeHint: "힌트: 1번부터 6번까지 눈으로 경로를 그려두세요.",
-    hint: "틀리면 숫자를 다시 1.5초 보여줍니다. 1 → 2 → 3 → 4 → 5 → 6 순서대로 클릭하세요!",
+    hint: "틀리면 숫자를 다시 2초 보여줍니다. 1 → 2 → 3 → 4 → 5 → 6 순서대로 클릭하세요!",
     mount(ctx) {
       const { arena, startTimerIfNeeded, addTroll, setDialogue, shakeArena, advanceStage, addCleanup } = ctx;
       const card = document.createElement("div"); card.className = "center-card";
       const grid = document.createElement("div"); grid.className = "mem-grid";
       card.appendChild(grid); arena.appendChild(card);
 
+      const cue = document.createElement("strong");
+      card.prepend(cue);
       let nums = [1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5);
       let nextNum = 1, hidden = false, hideTimer = null;
 
       function startRound() {
+        cue.textContent = "위치를 외우세요 · 2초";
         clearTimeout(hideTimer); nextNum = 1; hidden = false; grid.innerHTML = "";
         const tiles = nums.map((n) => {
           const b = document.createElement("button"); b.type = "button"; b.className = "mem-tile"; b.textContent = String(n);
@@ -211,6 +214,7 @@ window.STAGES_CH5 = [
             startTimerIfNeeded(); if (!hidden || b.classList.contains("is-done")) return;
             if (n === nextNum) {
               Sound.coin(); b.classList.add("is-done"); b.textContent = String(n); nextNum += 1;
+              cue.textContent = "다음 숫자 " + nextNum;
               if (nextNum > 6) advanceStage();
             } else {
               Sound.sadTrombone(); shakeArena(); addTroll("기억력 붕괴!", 300, 160);
@@ -221,9 +225,10 @@ window.STAGES_CH5 = [
           grid.appendChild(b); return b;
         });
         hideTimer = setTimeout(() => {
+          cue.textContent = "다음 숫자 1";
           hidden = true; tiles.forEach((t) => { t.textContent = "?"; });
           setDialogue("자, 이제 1번부터 순서대로 눌러봐!", "smug");
-        }, 1800);
+        }, 2000);
       }
       startRound();
       addCleanup(() => clearTimeout(hideTimer));
@@ -358,7 +363,7 @@ window.STAGES_CH5 = [
           setDialogue("드디어 50단계를 다 깨셨군요! 축하합니다 ^^", "defeated");
           fake.querySelector("#fake-50").addEventListener("click", () => {
             Sound.sadTrombone(); shakeArena(); fake.remove();
-            addTroll("50단계 사기 엔딩 ㅋㅋ", 360, 200);
+            ctx.spawnFloat("50단계 사기 엔딩 ㅋㅋ", 360, 200);
             setDialogue("푸하하하!! 50단계 엔딩도 가짜였지롱!! 아직 2HP 남았어!!", "smug");
           });
         } else if (hp === 1) {

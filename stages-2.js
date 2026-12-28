@@ -97,8 +97,9 @@ window.STAGES_CH2 = [
         else { Sound.buzz(); spawnFloat("허공 클릭", ix - 20, iy - 14); }
       };
       const onTouchEnd = (e) => { if (e.pointerType === "touch") onClick(); };
-      arena.addEventListener("pointermove", onMove); arena.addEventListener("pointerdown", onMove); arena.addEventListener("pointerup", onTouchEnd); arena.addEventListener("click", onClick);
-      addCleanup(() => { arena.removeEventListener("pointermove", onMove); arena.removeEventListener("pointerdown", onMove); arena.removeEventListener("pointerup", onTouchEnd); arena.removeEventListener("click", onClick); });
+      const onMouseClick = (e) => { if (e.pointerType !== "touch") onClick(); };
+      arena.addEventListener("pointermove", onMove); arena.addEventListener("pointerdown", onMove); arena.addEventListener("pointerup", onTouchEnd); arena.addEventListener("click", onMouseClick);
+      addCleanup(() => { arena.removeEventListener("pointermove", onMove); arena.removeEventListener("pointerdown", onMove); arena.removeEventListener("pointerup", onTouchEnd); arena.removeEventListener("click", onMouseClick); });
     },
   },
 
@@ -344,6 +345,7 @@ window.STAGES_CH2 = [
       let tx = 80, ty = r.height / 2, cx = 80, cy = r.height / 2, rafId = null;
       const onMove = (e) => { const a = arena.getBoundingClientRect(); tx = e.clientX - a.left; ty = e.clientY - a.top; };
       arena.addEventListener("pointermove", onMove);
+      arena.addEventListener("pointerdown", onMove);
 
       const onClick = () => {
         startTimerIfNeeded();
@@ -360,7 +362,7 @@ window.STAGES_CH2 = [
       arena.addEventListener("click", onClick);
       const loop = () => { cx += (tx - cx) * 0.055; cy += (ty - cy) * 0.055; lagCursor.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`; rafId = requestAnimationFrame(loop); };
       rafId = requestAnimationFrame(loop);
-      addCleanup(() => { cancelAnimationFrame(rafId); arena.removeEventListener("pointermove", onMove); arena.removeEventListener("click", onClick); });
+      addCleanup(() => { cancelAnimationFrame(rafId); arena.removeEventListener("pointermove", onMove); arena.removeEventListener("pointerdown", onMove); arena.removeEventListener("click", onClick); });
     },
   },
 

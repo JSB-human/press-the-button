@@ -16,13 +16,13 @@ window.STAGES_CH1 = [
       btn.textContent = "버튼 누르기";
       arena.appendChild(btn);
 
-      const bw = 168, bh = 60;
+      const bw = btn.offsetWidth, bh = btn.offsetHeight;
       let bx = (rect.width - bw) / 2, by = (rect.height - bh) / 2;
       let dodges = 0, lastDodge = 0, surrendered = false, fakeSprung = false;
       const quips = [
         "ㅋㅋ 거짓말이지롱~",
         "어딜 만지려고? 손 씻고 오셨나요?",
-        "느려~ 느려~ 마우스 감도 올리셔야겠네!",
+        "벌써 세 번이나 따라왔어?",
         "아깝다! 1mm 차이였는데 ㅋㅋ",
         "에휴 알았어, 이제 진짜 안 도망갈게. 와서 눌러~",
       ];
@@ -31,6 +31,7 @@ window.STAGES_CH1 = [
 
       const doDodge = (mx, my) => {
         const a = arena.getBoundingClientRect();
+        startTimerIfNeeded();
         lastDodge = performance.now();
         dodges += 1;
         Sound.dodge();
@@ -46,6 +47,7 @@ window.STAGES_CH1 = [
         bx = clamp(mx > a.width / 2 ? 16 + Math.random() * Math.max(20, a.width * 0.28) : a.width * 0.52 + Math.random() * Math.max(20, a.width * 0.34 - bw), 12, Math.max(12, a.width - bw - 12));
         by = clamp(my > a.height / 2 ? 16 + Math.random() * Math.max(20, a.height * 0.28) : a.height * 0.52 + Math.random() * Math.max(20, a.height * 0.34 - bh), 12, Math.max(12, a.height - bh - 12));
         place(dodges >= 3 ? 0.86 : 1);
+        btn.textContent = "도망 중 " + dodges + " / 5";
         setDialogue(quips[Math.min(dodges - 1, 3)], "smug");
       };
 
@@ -58,8 +60,11 @@ window.STAGES_CH1 = [
         }
       };
 
+      let dodgedTap = false;
       btn.addEventListener("pointerdown", (e) => {
+        dodgedTap = false;
         if (!surrendered && e.pointerType === "touch") {
+          dodgedTap = true;
           e.preventDefault();
           startTimerIfNeeded();
           const a = arena.getBoundingClientRect();
@@ -69,10 +74,12 @@ window.STAGES_CH1 = [
 
       btn.addEventListener("click", () => {
         startTimerIfNeeded();
+        if (dodgedTap) return;
+        if (!surrendered) return doDodge(bx + bw / 2, by + bh / 2);
         if (!fakeSprung) {
           fakeSprung = true; surrendered = true;
           Sound.sadTrombone(); shakeArena();
-          addTroll("ㅋㅋ 훼이크!", bx + 40, by - 10);
+          spawnFloat("ㅋㅋ 훼이크!", bx + 40, by - 10);
           btn.classList.remove("is-tired"); btn.classList.add("is-locked"); btn.textContent = "속았지롱 ㅋㅋ";
           setDialogue("푸하하!! 항복한 줄 알았지?! 진짜는 저기 작은 애야!", "smug");
 
@@ -81,7 +88,8 @@ window.STAGES_CH1 = [
           realBtn.type = "button"; realBtn.className = "target-btn is-tiny"; realBtn.textContent = "진짜 버튼";
           let rx = a.width - 140, ry = 34, tinyDodges = 0;
           realBtn.style.transform = `translate3d(${Math.round(rx)}px, ${Math.round(ry)}px, 0)`;
-          realBtn.addEventListener("pointerenter", () => {
+          realBtn.addEventListener("pointerenter", (e) => {
+            if (e.pointerType === "touch") return;
             if (tinyDodges < 2) {
               tinyDodges += 1; Sound.dodge();
               rx = tinyDodges === 1 ? 28 : a.width - 150; ry = a.height - 76;
@@ -130,7 +138,8 @@ window.STAGES_CH1 = [
             b.addEventListener("pointerenter", () => {
               if (!swappedOnce) {
                 swappedOnce = true; Sound.taunt();
-                realIdx = realIdx % 6 === 5 ? realIdx - 1 : realIdx + 1;
+                const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+                realIdx = realIdx % columns === columns - 1 ? realIdx - 1 : realIdx + 1;
                 setDialogue("어?! 들켰네? 옆 칸이랑 자리만 슬쩍 바꿀게~ ㅋㅋ", "smug");
                 buildGrid();
               }
@@ -264,13 +273,18 @@ window.STAGES_CH1 = [
         let dragging = false, moved = false;
         keyEl.addEventListener("pointerdown", (e) => { startTimerIfNeeded(); dragging = true; moved = false; keyEl.classList.add("is-dragging"); keyEl.style.left = `${e.clientX - 34}px`; keyEl.style.top = `${e.clientY - 16}px`; keyEl.setPointerCapture(e.pointerId); });
         keyEl.addEventListener("pointermove", (e) => { if (!dragging) return; moved = true; keyEl.style.left = `${e.clientX - 34}px`; keyEl.style.top = `${e.clientY - 16}px`; });
+        keyEl.addEventListener("pointercancel", () => {
+          dragging = false;
+          keyEl.classList.remove("is-dragging");
+          keyEl.style.left = keyEl.style.top = "";
+        });
         keyEl.addEventListener("pointerup", (e) => {
           if (!dragging) return; dragging = false; keyEl.classList.remove("is-dragging"); keyEl.style.left = ""; keyEl.style.top = "";
           if (!moved) { setDialogue("클릭 말고 자물쇠 위로 드래그해서 꽂아보세요!", "smug"); return; }
           const br = btn.getBoundingClientRect();
           if (e.clientX < br.left - 28 || e.clientX > br.right + 28 || e.clientY < br.top - 28 || e.clientY > br.bottom + 28 || unlocked) return;
           if (!isReal) {
-            Sound.snap(); shakeArena(); keyEl.remove(); addTroll("뚝! 부러짐", cx + 60, cy - 8);
+            Sound.snap(); shakeArena(); keyEl.remove(); ctx.spawnFloat("뚝! 부러짐", cx + 60, cy - 8);
             setDialogue("앗! 방금 그거 싸구려라 부러졌네 ㅋㅋ 진짜 열쇠는 맨 위 제목 옆에 있어!", "smug");
             makeKey("진짜 열쇠", true, brandGroup);
           } else {
@@ -411,7 +425,8 @@ window.STAGES_CH1 = [
         btn.disabled = true; clearTimeout(switchTimer); advanceStage();
       });
       arena.addEventListener("pointermove", onMove);
-      addCleanup(() => { clearTimeout(switchTimer); arena.removeEventListener("pointermove", onMove); });
+      arena.addEventListener("pointerdown", onMove);
+      addCleanup(() => { arena.removeEventListener("pointerdown", onMove); clearTimeout(switchTimer); arena.removeEventListener("pointermove", onMove); });
     },
   },
 

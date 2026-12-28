@@ -47,7 +47,7 @@ window.STAGES_CH3 = [
         const words = ["옷 단추", "배꼽", "버섯", "버터", "버스", "버튼", "버틴", "초인종", "스위치"];
         card.innerHTML = `<div class="troll-card-head"><span class="troll-card-title">1차 인증: '버튼'을 선택하세요</span></div><div class="captcha-grid">${words.map((w) => `<button type="button" class="captcha-tile">${w}</button>`).join("")}</div><button type="button" class="target-btn terms-btn-inline" id="c-next">인증 확인</button>`;
         card.querySelectorAll(".captcha-tile").forEach((t) => t.addEventListener("click", () => { startTimerIfNeeded(); Sound.click(); t.classList.toggle("is-selected"); }));
-        card.querySelector("#c-next").addEventListener("click", () => { startTimerIfNeeded(); Sound.sadTrombone(); shakeArena(); addTroll("억지 탈락!", 300, 140); setDialogue("땡! 사실 전부 함정이었습니다 ㅋㅋ 2차 굴욕 인증으로!", "smug"); phase2(); });
+        card.querySelector("#c-next").addEventListener("click", () => { startTimerIfNeeded(); Sound.sadTrombone(); shakeArena(); ctx.spawnFloat("억지 탈락!", 300, 140); setDialogue("땡! 사실 전부 함정이었습니다 ㅋㅋ 2차 굴욕 인증으로!", "smug"); phase2(); });
       }
       function phase2() {
         const target = "버튼님 제발 눌려주세요";
@@ -107,8 +107,8 @@ window.STAGES_CH3 = [
       sub.addEventListener("click", () => {
         startTimerIfNeeded(); if (!chk.checked) { Sound.buzz(); return; }
         confirmStep += 1;
-        if (confirmStep === 1) { Sound.taunt(); sub.textContent = "진짜 누를 거야?"; sub.style.transform = "translate3d(-70px,-18px,0)"; addTroll("1차 확인", 380, 320); }
-        else if (confirmStep === 2) { Sound.taunt(); sub.textContent = "정말 최종 확정?"; sub.style.transform = "translate3d(12px,-44px,0)"; addTroll("2차 확인", 420, 300); }
+        if (confirmStep === 1) { Sound.taunt(); sub.textContent = "진짜 누를 거야?"; sub.style.transform = "translate3d(-70px,-18px,0)"; ctx.spawnFloat("1차 확인", 380, 320); }
+        else if (confirmStep === 2) { Sound.taunt(); sub.textContent = "정말 최종 확정?"; sub.style.transform = "translate3d(12px,-44px,0)"; ctx.spawnFloat("2차 확인", 420, 300); }
         else { sub.disabled = true; advanceStage(); }
       });
       addCleanup(() => clearInterval(slipId));

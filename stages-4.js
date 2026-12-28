@@ -137,27 +137,40 @@ window.STAGES_CH4 = [
       let score = 0, activeIdx = -1, bombIdx = -1;
       const holes = Array.from({ length: 9 }, (_, i) => {
         const h = document.createElement("button"); h.type = "button"; h.className = "mole-hole"; h.textContent = "";
-        h.addEventListener("click", () => {
+        const strike = () => {
+          if (score >= 5) return;
           startTimerIfNeeded();
           if (i === activeIdx) {
             Sound.hit(); score += 1; activeIdx = -1; h.className = "mole-hole"; h.textContent = "";
             badge.textContent = `잡은 횟수: ${score} / 5`;
-            if (score >= 5) { clearInterval(timer); advanceStage(); }
+            if (score >= 5) { clearTimeout(timer); timer = setTimeout(advanceStage, 120); }
+            else { setDialogue(score >= 3 ? "이제부터 전력 질주다!" : "한 번 더 잡아 봐!", "smug"); schedule(140); }
           } else if (i === bombIdx) {
+            bombIdx = -1; h.textContent = "펑!";
             Sound.sadTrombone(); shakeArena(); score = Math.max(0, score - 1); badge.textContent = `잡은 횟수: ${score} / 5`;
             addTroll("폭탄 쾅!", 300, 180); setDialogue("ㅋㅋ 폭탄 눌러서 점수 1점 깎였지롱!", "smug");
           }
-        });
+        };
+        h.addEventListener("pointerdown", e => { if (e.button === 0) strike(); });
+        h.addEventListener("click", e => { if (!e.detail) strike(); });
         grid.appendChild(h); return h;
       });
-      const timer = setInterval(() => {
+      let timer, last = -1;
+      function schedule(delay) {
+        clearTimeout(timer);
+        timer = setTimeout(pop, delay);
+      }
+      function pop() {
         holes.forEach((h) => { h.className = "mole-hole"; h.textContent = ""; });
-        activeIdx = Math.floor(Math.random() * 9);
+        activeIdx = (last + 1 + Math.floor(Math.random() * 8)) % 9;
+        last = activeIdx;
         bombIdx = (activeIdx + 1 + Math.floor(Math.random() * 7)) % 9;
         holes[activeIdx].classList.add("is-target"); holes[activeIdx].textContent = "여기!";
         holes[bombIdx].classList.add("is-bomb"); holes[bombIdx].textContent = "폭탄";
-      }, 720);
-      addCleanup(() => clearInterval(timer));
+        schedule(1030 - 105 * score);
+      }
+      pop();
+      addCleanup(() => clearTimeout(timer));
     },
   },
 
@@ -167,7 +180,7 @@ window.STAGES_CH4 = [
     subtitle: "하얀 길만 따라가서 오른쪽 빨간 버튼을 누르세요. 검은 벽에 닿으면 감전됩니다!",
     intro: "수전증 테스트! 검은 벽에 스치기만 해도 처음부터야~",
     fakeHint: "힌트: 마우스를 천천히, 숨을 참고 이동하세요.",
-    hint: "왼쪽 초록 '출발' 칸에 커서를 올린 뒤, 하얀 길을 따라 오른쪽 끝 빨간 버튼까지 이동해서 클릭하세요!",
+    hint: "출발에서 하얀 길을 따라 드래그하세요. 손가락이 도착에 닿으면 성공! 마우스는 도착을 클릭하세요.",
     mount(ctx) {
       const { arena, startTimerIfNeeded, addTroll, setDialogue, shakeArena, advanceStage } = ctx;
       const wrap = document.createElement("div"); wrap.className = "maze-wrap";
@@ -190,12 +203,22 @@ window.STAGES_CH4 = [
         startTimerIfNeeded(); active = true; goalBtn.classList.remove("is-locked");
         setDialogue("출발! 벽에 닿지 말고 끝까지 가봐!", "normal");
       };
-      startZone.addEventListener("pointerenter", activateMaze);
+      startZone.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") activateMaze(); });
+      const cancelDrag = e => {
+        if (e.pointerType !== "mouse" && active) {
+          active = false;
+          goalBtn.classList.add("is-locked");
+          setDialogue("손을 떼지 말고 출발부터 도착까지 이어 봐!");
+        }
+      };
+      wrap.addEventListener("pointerup", cancelDrag);
+      wrap.addEventListener("pointercancel", cancelDrag);
       startZone.addEventListener("pointerdown", activateMaze);
       wrap.addEventListener("pointermove", (e) => {
         if (!active) return;
         const under = document.elementFromPoint(e.clientX, e.clientY);
-        if (under === wrap) {
+        if (under === goalBtn && e.pointerType === "touch") { goalBtn.click(); return; }
+        if (under === wrap || !wrap.contains(under)) {
           active = false; Sound.alarm(); shakeArena(); goalBtn.classList.add("is-locked");
           addTroll("감전!!", 160, 140); setDialogue("찌릿!! 벽에 닿았잖아! '출발'부터 다시 와!", "smug");
         }
@@ -293,39 +316,61 @@ window.STAGES_CH4 = [
     subtitle: "3개의 컵 중 진짜 버튼이 숨은 컵을 2번 맞히세요!",
     intro: "내 손은 눈보다 빠르지~ 어느 컵에 들어있게?",
     fakeHint: "힌트: 1번 맞혀도 한 번 더 섞습니다.",
-    hint: "빨간 버튼이 들어간 컵의 번호가 섞이는 순서를 잘 따라가거나 감으로 2번 맞히세요!",
+    hint: "빨간 컵이 이동하는 곳을 따라가세요. 놓쳤다면 다시 섞어도 됩니다. 두 번째는 더 빨라요!",
     mount(ctx) {
       const { arena, startTimerIfNeeded, addTroll, setDialogue, shakeArena, advanceStage } = ctx;
       const card = document.createElement("div"); card.className = "center-card";
       let wins = 0, realCup = Math.floor(Math.random() * 3), busy = false;
-      card.innerHTML = `<span class="lock-badge" id="cup-st">성공: 0 / 2</span><div class="cup-row"><button type="button" class="cup-btn" data-i="0">컵 1</button><button type="button" class="cup-btn" data-i="1">컵 2</button><button type="button" class="cup-btn" data-i="2">컵 3</button></div><button type="button" class="ghost-btn" id="cup-peek">살짝 엿보기 (1초)</button>`;
+      card.innerHTML = `<span class="lock-badge" id="cup-st">성공: 0 / 2</span><div class="cup-row"><button type="button" class="cup-btn" data-i="0">컵 1</button><button type="button" class="cup-btn" data-i="1">컵 2</button><button type="button" class="cup-btn" data-i="2">컵 3</button></div><button type="button" class="ghost-btn" id="cup-peek">위치 보기 & 섞기</button>`;
       arena.appendChild(card);
       const st = card.querySelector("#cup-st"), cups = [...card.querySelectorAll(".cup-btn")];
 
-      card.querySelector("#cup-peek").addEventListener("click", () => {
-        startTimerIfNeeded(); if (busy) return; busy = true; Sound.click();
+      const peek = card.querySelector("#cup-peek");
+      let timer;
+      ctx.addCleanup(() => clearTimeout(timer));
+      const order = [...cups];
+      function shuffle() {
+        busy = true;
+        peek.disabled = true;
+        cups.forEach(c => { c.disabled = true; c.textContent = "?"; });
+        cups[realCup].classList.add("marked");
         cups[realCup].textContent = "여기!";
-        setTimeout(() => {
-          cups[realCup].textContent = `컵 ${realCup + 1}`;
-          cups.forEach((c) => c.classList.add("is-shuffling"));
+        let left = wins ? 5 : 3;
+        function swap() {
+          cups[realCup].classList.remove("marked");
+          cups[realCup].textContent = "?";
+          if (!left) {
+            st.textContent = "성공 " + wins + " / 2";
+            busy = peek.disabled = false;
+            order.forEach((c,i) => { c.disabled = false; c.textContent = "컵 " + (i+1); });
+            setDialogue("자, 어느 컵에 숨었게?", "smug");
+            return;
+          }
+          const a = Math.floor(Math.random()*3), b = (a+1+Math.floor(Math.random()*2))%3;
+          [order[a],order[b]] = [order[b],order[a]];
+          const pitch = cups[1].offsetLeft - cups[0].offsetLeft;
+          order.forEach((c,i) => {
+            c.style.transitionDuration = wins ? "310ms" : "440ms";
+            c.style.transform = "translateX(" + ((i-cups.indexOf(c))*pitch) + "px)";
+          });
+          order[b].style.zIndex = 1;
+          order[a].style.zIndex = 0;
           Sound.dodge();
-          setTimeout(() => {
-            cups.forEach((c) => c.classList.remove("is-shuffling"));
-            realCup = (realCup + 1) % 3;
-            setDialogue("엿봤으니까 오른쪽으로 한 칸만 슬쩍 옮겼어~ ㅋㅋ", "smug");
-            busy = false;
-          }, 260);
-        }, 550);
-      });
-
+          st.textContent = "남은 섞기 " + --left;
+          timer = setTimeout(swap, wins ? 420 : 580);
+        }
+        timer = setTimeout(swap, 950);
+      }
+      peek.onclick = () => { startTimerIfNeeded(); shuffle(); };
+      cups.forEach(c => c.disabled = true);
       cups.forEach((c, i) => {
         c.addEventListener("click", () => {
           startTimerIfNeeded(); if (busy) return;
           if (i === realCup) {
             Sound.coin(); wins += 1; st.textContent = `성공: ${wins} / 2`;
             if (wins >= 2) advanceStage();
-            else { realCup = Math.floor(Math.random() * 3); setDialogue("어? 맞혔네? 한 판 더 섞는다!", "smug"); }
-          } else { Sound.buzz(); shakeArena(); addTroll("꽝!", 300, 180); setDialogue("꽝이지롱~ 엿보기 쓰고 오른쪽 칸 노려봐!", "smug"); }
+            else { realCup = Math.floor(Math.random() * 3); setDialogue("어? 맞혔네? 한 판 더 섞는다!", "smug"); shuffle(); }
+          } else { Sound.buzz(); shakeArena(); addTroll("꽝!", 300, 180); setDialogue("꽝이지롱~ 놓쳤다면 다시 섞어 봐!", "smug"); }
         });
       });
     },
