@@ -1,0 +1,13 @@
+{
+  "buildCommand": "node build.cjs",
+  "outputDirectory": "dist",
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/guide/",
+      "has": [{ "type": "query", "key": "stage", "value": "(?<level>[1-9]|[1-4][0-9]|50)" }],
+      "destination": "/guide/:level/",
+      "permanent": true
+    }
+  ]
+}

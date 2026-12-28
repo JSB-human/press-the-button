@@ -4,20 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#d4c5ff">
-  <title>50단계 공략집 · 버튼을 눌러보세요</title>
+  {{head}}
   <link rel="icon" href="/mascot.svg">
-  <link rel="stylesheet" href="guide.css">
+  <link rel="stylesheet" href="/guide/guide.css">
 </head>
 <body>
-  <header><a href="/guide/"><img src="/mascot.svg" alt="" width="46" height="40">버튼 공략집</a><a id="play" href="/">게임으로</a></header>
-  <main><noscript>공략을 읽으려면 자바스크립트를 켜 주세요.</noscript></main>
-  <script src="/stages-1.js"></script>
-  <script src="/stages-2.js"></script>
-  <script src="/stages-3.js"></script>
-  <script src="/stages-4.js"></script>
-  <script src="/stages-5.js"></script>
-  <script src="notes.js"></script>
-  <script src="guide.js"></script>
-  <script src="ads.js"></script>
+  <header><a href="/guide/"><img src="/mascot.svg" alt="" width="46" height="40">버튼 공략집</a><a id="play" href="{{play}}">{{label}}</a></header>
+  <main>{{body}}</main>
+  {{ads}}
 </body>
 </html>

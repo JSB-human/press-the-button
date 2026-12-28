@@ -474,7 +474,7 @@
     arena.innerHTML = "";
     hudStage.textContent = `${String(state.stageIndex + 1).padStart(2, "0")} / ${String(TOTAL_STAGES).padStart(2, "0")}`;
     stageTitle.textContent = def.title.replace(/^\d+단계:\s*/, "");
-    document.getElementById("guide-link").href = "/guide/?stage=" + (state.stageIndex + 1);
+    document.getElementById("guide-link").href = `/guide/${state.stageIndex + 1}/`;
     stageTitle.dataset.number = String(state.stageIndex + 1).padStart(2, "0");
     stageSubtitle.textContent = def.subtitle;
     setDialogue(def.intro, "normal");

@@ -50,3 +50,6 @@ section[id] { padding-top:32px; scroll-margin-top:14px }
   .trap { padding:14px }
   [data-ad] { margin:36px auto }
 }
+
+h1 b { font:900 .65em/1.3 system-ui,sans-serif; vertical-align:middle; white-space:nowrap }
+dt a:hover { text-decoration:underline }
