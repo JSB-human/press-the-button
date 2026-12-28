@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#f6f6f3" />
+  <meta name="theme-color" content="#d4c5ff" />
+  <link rel="icon" href="mascot.svg" />
   <title>버튼을 눌러보세요 — 50단계</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,7 +13,7 @@
 </head>
 <body>
   <div class="app-shell" id="app-shell" data-chapter="1">
-    <!-- Minimal Floating Top Bar -->
+    <!-- Game header -->
     <header class="top-bar">
       <div class="brand-group">
         <span class="brand-mark" aria-hidden="true"></span>
@@ -60,7 +61,7 @@
       </div>
     </header>
 
-    <!-- Expansive Open Studio Stage -->
+    <!-- Stage -->
     <main class="main-wrap">
       <section class="stage-header">
         <div class="stage-heading">
@@ -69,8 +70,8 @@
         </div>
         <div class="stage-actions">
           <button type="button" class="ghost-btn is-hidden" id="btn-hint" aria-expanded="false" aria-controls="tip">힌트</button>
-          <button type="button" class="ghost-btn" id="btn-prev" title="이전 단계">◀</button>
-          <button type="button" class="ghost-btn" id="btn-next" title="다음 단계">▶</button>
+          <button type="button" class="ghost-btn" aria-label="이전 단계" id="btn-prev" title="이전 단계">◀</button>
+          <button type="button" class="ghost-btn" aria-label="다음 단계" id="btn-next" title="다음 단계">▶</button>
           <button type="button" class="ghost-btn" id="btn-restart" title="현재 단계 다시 도전">↻ 재도전</button>
         </div>
       </section>
@@ -81,9 +82,10 @@
           <div class="noscript-box">이 게임은 JavaScript가 필요합니다. 브라우저에서 스크립트를 활성화해주세요.</div>
         </noscript>
       </section>
+      <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
     </main>
 
-    <!-- Sleek Floating Bottom Dock -->
+    <!-- Dialogue and navigation -->
     <footer class="bottom-dock" id="bottom-bar">
       <section class="dialogue-bar" id="dialogue-bar" aria-live="polite">
         <button type="button" class="dialogue-avatar" id="dialogue-avatar" aria-label="버튼 상태">
@@ -128,7 +130,6 @@
     </div>
   </div>
 
-  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script src="sound.js"></script>
   <script src="stages-1.js"></script>

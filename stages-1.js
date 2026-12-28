@@ -12,7 +12,7 @@ window.STAGES_CH1 = [
       const rect = arena.getBoundingClientRect();
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "target-btn";
+      btn.className = "target-btn waiting";
       btn.textContent = "버튼 누르기";
       arena.appendChild(btn);
 
@@ -32,6 +32,7 @@ window.STAGES_CH1 = [
       const doDodge = (mx, my) => {
         const a = arena.getBoundingClientRect();
         startTimerIfNeeded();
+        btn.classList.remove("waiting");
         lastDodge = performance.now();
         dodges += 1;
         Sound.dodge();

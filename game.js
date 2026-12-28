@@ -132,7 +132,7 @@
       toast.style.opacity = "0";
       toast.style.transition = "opacity 0.25s ease";
       setTimeout(() => toast.remove(), 260);
-    }, 3200);
+    }, 1800);
   }
 
   function addCleanup(fn) { state.cleanups.push(fn); }
@@ -422,6 +422,7 @@
     btnHint.classList.add("is-hidden");
     hudStage.textContent = "50 / 50";
     arena.dataset.stage = "victory";
+    stageTitle.dataset.number = "★";
     stageTitle.textContent = "50단계 완전 정복! 진짜 엔딩";
     stageSubtitle.textContent = "세상의 모든 반항하는 버튼을 제압했습니다.";
     setDialogue("완패야... 50단계를 전부 깨다니 당신은 진정한 인간 승리입니다.", "defeated");
@@ -471,7 +472,8 @@
 
     arena.innerHTML = "";
     hudStage.textContent = `${String(state.stageIndex + 1).padStart(2, "0")} / ${String(TOTAL_STAGES).padStart(2, "0")}`;
-    stageTitle.textContent = def.title;
+    stageTitle.textContent = def.title.replace(/^\d+단계:\s*/, "");
+    stageTitle.dataset.number = String(state.stageIndex + 1).padStart(2, "0");
     stageSubtitle.textContent = def.subtitle;
     setDialogue(def.intro, "normal");
     renderChapterNav();
