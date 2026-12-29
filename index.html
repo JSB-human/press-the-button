@@ -34,12 +34,12 @@
           </div>
           <span class="hud-sep" aria-hidden="true"></span>
           <div class="hud-item">
-            <span class="hud-label">TIME</span>
+            <span class="hud-label" id="potential" title="이번 단계에서 받을 수 있는 별">★★★</span>
             <span class="hud-value" id="hud-timer">00:00.0</span>
           </div>
           <span class="hud-sep" aria-hidden="true"></span>
           <div class="hud-item">
-            <span class="hud-label">당함</span>
+            <span class="hud-label">실수</span>
             <span class="hud-value is-danger" id="hud-trolls">0</span>
           </div>
         </div>
@@ -117,6 +117,12 @@
         <button type="button" class="troll-close" id="btn-map-close" aria-label="지도 닫기">✕</button>
       </div>
       <a class="guide-link" href="/guide/">50단계 공략집 열기 →</a>
+      <div id="routes" aria-label="단계 필터" role="group">
+        <button data-route="all">전체</button>
+        <button data-route="todo">미완료</button>
+        <button data-route="retry">별 보충</button>
+        <button id="surprise">랜덤 ↗</button>
+      </div>
       <div class="map-grid" id="map-grid"></div>
     </div>
   </div>

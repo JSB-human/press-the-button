@@ -16,7 +16,7 @@ window.STAGES_CH1 = [
       btn.textContent = "버튼 누르기";
       arena.appendChild(btn);
 
-      const bw = btn.offsetWidth, bh = btn.offsetHeight;
+      let bw = btn.offsetWidth, bh = btn.offsetHeight;
       let bx = (rect.width - bw) / 2, by = (rect.height - bh) / 2;
       let dodges = 0, lastDodge = 0, surrendered = false, fakeSprung = false;
       const quips = [
@@ -29,7 +29,32 @@ window.STAGES_CH1 = [
       const place = (scale = 1) => { btn.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(by)}px, 0) scale(${scale})`; };
       place();
 
+      const resize = new ResizeObserver(() => {
+        bw = btn.offsetWidth;
+        bh = btn.offsetHeight;
+        const w = arena.clientWidth, h = arena.clientHeight;
+        if (!dodges || surrendered) {
+          bx = (w - bw) / 2;
+          by = (h - bh) / 2;
+        } else {
+          bx = clamp(bx, 8, w - bw - 8);
+          by = clamp(by, 8, h - bh - 16);
+        }
+        place(dodges >= 3 && !surrendered ? 0.86 : 1);
+        const tiny = arena.querySelector(".is-tiny");
+        if (tiny) tiny.style.transform = "translate3d(" + (w - tiny.offsetWidth - 14) + "px,16px,0)";
+      });
+      resize.observe(arena);
+      addCleanup(() => resize.disconnect());
+
+      const trail = document.createElement("span");
+      trail.className = "escape-trail";
+      trail.setAttribute("aria-hidden", "true");
+      arena.prepend(trail);
       const doDodge = (mx, my) => {
+        trail.textContent = ["슝!", "휙!", "쌩~", "폴짝!", "헉…"][dodges];
+        trail.style.left = bx + bw / 2 + "px";
+        trail.style.top = by + bh / 2 + "px";
         const a = arena.getBoundingClientRect();
         startTimerIfNeeded();
         btn.classList.remove("waiting");
@@ -78,6 +103,7 @@ window.STAGES_CH1 = [
         if (dodgedTap) return;
         if (!surrendered) return doDodge(bx + bw / 2, by + bh / 2);
         if (!fakeSprung) {
+          trail.remove();
           fakeSprung = true; surrendered = true;
           Sound.sadTrombone(); shakeArena();
           spawnFloat("ㅋㅋ 훼이크!", bx + 40, by - 10);
@@ -87,7 +113,7 @@ window.STAGES_CH1 = [
           const a = arena.getBoundingClientRect();
           const realBtn = document.createElement("button");
           realBtn.type = "button"; realBtn.className = "target-btn is-tiny"; realBtn.textContent = "진짜 버튼";
-          let rx = a.width - 140, ry = 34, tinyDodges = 0;
+          let rx = a.width - 140, ry = 16, tinyDodges = 0;
           realBtn.style.transform = `translate3d(${Math.round(rx)}px, ${Math.round(ry)}px, 0)`;
           realBtn.addEventListener("pointerenter", (e) => {
             if (e.pointerType === "touch") return;
@@ -136,7 +162,8 @@ window.STAGES_CH1 = [
           const isReal = i === realIdx;
           b.textContent = isReal ? "버튼 누르기" : fakes[(i * 7 + realIdx) % fakes.length];
           if (isReal) {
-            b.addEventListener("pointerenter", () => {
+            b.addEventListener("pointerenter", (event) => {
+              if (event.pointerType === "touch") return;
               if (!swappedOnce) {
                 swappedOnce = true; Sound.taunt();
                 const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;

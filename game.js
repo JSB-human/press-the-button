@@ -157,6 +157,20 @@
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
   }
 
+  const potential = document.getElementById("potential");
+  function starsFor(seconds) {
+    if (!state.stageTrolls && seconds < 18) return 3;
+    return state.stageTrolls <= 1 && seconds < 32 ? 2 : 1;
+  }
+
+  function updateAttempt(ms) {
+    const time = formatTime(ms);
+    if (hudTimer.textContent !== time) hudTimer.textContent = time;
+    const stars = starsFor(ms / 1000);
+    const rating = "★".repeat(stars) + "☆".repeat(3 - stars);
+    if (potential.textContent !== rating) potential.textContent = rating;
+  }
+
   function startTimerIfNeeded() {
     if (state.running || state.advancing) return;
     state.running = true;
@@ -164,7 +178,7 @@
     const tick = (now) => {
       if (!state.running) return;
       state.elapsedMs = now - state.startedAt;
-      hudTimer.textContent = formatTime(state.elapsedMs);
+      updateAttempt(Math.max(0, now - state.stageStartedAt));
       state.timerRaf = requestAnimationFrame(tick);
     };
     state.timerRaf = requestAnimationFrame(tick);
@@ -189,7 +203,7 @@
     state.stageTrolls += 1;
     state.cleanStreak = 0;
     updateStreakUI();
-    hudTrolls.textContent = String(state.trolls);
+    hudTrolls.textContent = String(state.stageTrolls);
     if (state.trolls >= 5) unlockAchievement("trolled_5");
     if (state.trolls >= 20) unlockAchievement("trolled_20");
     if (msg && typeof x === "number" && typeof y === "number") spawnFloat(msg, x, y);
@@ -317,7 +331,14 @@
     }
   }
 
-  function renderStageMap() {
+  const filters = document.querySelectorAll("[data-route]");
+  const surprise = document.getElementById("surprise");
+  filters.forEach(button => button.onclick = () => renderStageMap(button.dataset.route));
+
+  function renderStageMap(route = "all") {
+    const choices = [];
+    filters.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.route === route)));
+    mapGrid.parentElement.scrollTop = 0;
     document.getElementById("completed").textContent = Object.keys(state.starsByStage).length + " / 50 완료";
     mapGrid.innerHTML = "";
     STAGES.forEach((s, i) => {
@@ -325,6 +346,8 @@
       c.type = "button";
       c.className = "map-cell";
       const stars = state.starsByStage[i] || 0;
+      if ((route === "todo" && stars) || (route === "retry" && (!stars || stars === 3))) return;
+      choices.push(i);
       if (stars > 0) c.classList.add("is-done");
       if (i === state.stageIndex) c.classList.add("is-current");
       const shortTitle = s.title.replace(/^\d+단계:\s*/, "");
@@ -333,6 +356,17 @@
       c.addEventListener("click", () => { Sound.click(); mapModal.classList.add("is-hidden"); loadStage(i); });
       mapGrid.appendChild(c);
     });
+    surprise.disabled = !choices.length;
+    if (!choices.length) {
+      mapGrid.textContent = route === "todo" ? "50단계 모두 성공!" : "별 1~2개로 깬 단계가 여기에 모여요.";
+    }
+    surprise.onclick = () => {
+      const pool = choices.length > 1 ? choices.filter(i => i !== state.stageIndex) : choices;
+      if (!pool.length) return;
+      Sound.click();
+      mapModal.classList.add("is-hidden");
+      loadStage(pool[Math.floor(Math.random() * pool.length)]);
+    };
   }
 
   function renderAchievementsModal() {
@@ -355,9 +389,8 @@
     Sound.stageClear();
 
     const stageTimeSec = (performance.now() - state.stageStartedAt) / 1000;
-    let earnedStars = 1;
-    if (state.stageTrolls === 0 && stageTimeSec < 18) earnedStars = 3;
-    else if (state.stageTrolls <= 1 && stageTimeSec < 32) earnedStars = 2;
+    updateAttempt(stageTimeSec * 1000);
+    const earnedStars = starsFor(stageTimeSec);
 
     const best = state.best[state.stageIndex];
     state.best[state.stageIndex] = Math.min(best ?? Infinity, stageTimeSec);
@@ -392,7 +425,7 @@
     banner.innerHTML += `
       <strong>${stageTimeSec.toFixed(2)}초 · 실수 ${state.stageTrolls}회</strong>
       <span>${!best || stageTimeSec < best ? "새 최고 기록!" : "최고 " + best.toFixed(2) + "초"} · 누적 별 ${getTotalStars()} / 150</span>
-      <small>★★★ 무실수로 18초 안에 성공</small>
+      <small>★★★ 무실수 18초 미만 · ★★ 실수 1회 이하 32초 미만</small>
       <div><button class="ghost-btn">↻ 재도전</button>
       <button class="ghost-btn proceed">${finish ? "엔딩 보기" : (next + 1) + "단계로 →"}</button></div>`;
     arena.replaceChildren(banner);
@@ -457,6 +490,7 @@
   };
 
   function loadStage(index) {
+    toastStack.replaceChildren();
     runCleanups();
     state.stageIndex = clamp(index, 0, TOTAL_STAGES - 1);
     state.advancing = false;
@@ -464,6 +498,8 @@
     stopTimer();
     persistSave();
     state.stageTrolls = 0;
+    hudTrolls.textContent = "0";
+    updateAttempt(0);
     state.stageStartedAt = performance.now();
     const def = STAGES[state.stageIndex];
 

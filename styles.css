@@ -1481,3 +1481,38 @@ body {
   .stage-actions .ghost-btn, .guide-link { padding-inline:7px; min-width:35px; }
   #btn-hint { min-width:52px; }
 }
+
+#potential { color:var(--lemon); font-size:13px; letter-spacing:-1px; }
+#routes { display:flex; gap:6px; margin:12px 0; }
+#routes button {
+  padding:8px 12px; border:var(--edge); border-radius:12px;
+  background:white; color:var(--bg-ink); font:inherit; font-size:14px;
+  font-weight:800; cursor:pointer;
+}
+#routes [aria-pressed=true] { background:var(--bg-ink); color:var(--lemon); }
+#routes #surprise { margin-left:auto; background:var(--mint); }
+#routes button:disabled { opacity:.45; cursor:default; }
+#map-grid:not(:has(button)) { display:block; padding:20px 0; }
+.escape-trail:not(:empty) {
+  position:absolute; transform:translate(-50%,-50%) rotate(-14deg);
+  background:var(--lemon); border:3px solid var(--bg-ink);
+  padding:6px 15px; border-radius:50%; pointer-events:none;
+  box-shadow:3px 4px var(--bg-ink); font-weight:1000; font-size:22px;
+}
+.arena[data-stage="1"]:has(.escape-trail:not(:empty)) {
+  background:radial-gradient(#33275a20 1px,transparent 1.5px) center/18px 18px,
+    repeating-conic-gradient(from 4deg,#ffe5ab 0deg 6deg,#fff1cb 6deg 12deg);
+}
+.arena[data-stage="1"] .is-tiny { min-height:44px; }
+.clone-btn {
+  border:2px solid var(--bg-ink); border-radius:10px; background:white;
+  box-shadow:0 3px var(--bg-ink); font-weight:800; word-break:keep-all;
+}
+.clone-btn:nth-child(3n+2) { background:#fff3be; }
+.clone-btn:nth-child(3n) { background:#d2ffed; }
+.clone-btn:active { translate:0 3px; box-shadow:none; }
+@media(max-width:720px) {
+  .clone-grid { gap:7px 5px; }
+  .clone-btn { font-size:clamp(10px,3vw,13px); padding:0; letter-spacing:-.04em; }
+  #routes button { padding:8px 6px; font-size:13px; }
+}
