@@ -55,7 +55,7 @@ window.STAGES_CH3 = [
         const inp = card.querySelector("#c-inp"), sub = card.querySelector("#c-sub");
         let dodged = false;
         inp.addEventListener("paste", (e) => { e.preventDefault(); Sound.taunt(); addTroll("복붙 금지!", 280, 180); setDialogue("어딜 복사 붙여넣기 하려고?! 직접 손으로 치세요!", "smug"); });
-        sub.addEventListener("pointerenter", () => { if (inp.value.trim() === target && !dodged) { dodged = true; Sound.dodge(); sub.style.transform = "translate3d(85px, 0, 0)"; setDialogue("오 진짜 쳤네? 한 번만 피할게!", "smug"); } });
+        sub.addEventListener("pointerenter", e => { if (e.pointerType === "touch") return; if (inp.value.trim() === target && !dodged) { dodged = true; Sound.dodge(); sub.style.transform = "translateX(" + Math.min(85, (arena.clientWidth - sub.offsetWidth) / 2 - 10) + "px)"; setDialogue("오 진짜 쳤네? 한 번만 피할게!", "smug"); } });
         sub.addEventListener("click", () => {
           startTimerIfNeeded();
           if (inp.value.trim() === target) { sub.disabled = true; spawnFloat("굴욕 인증 완료!", 240, 180); advanceStage(); }
@@ -254,8 +254,12 @@ window.STAGES_CH3 = [
       let left = comments.length;
       comments.forEach((txt, i) => {
         const b = document.createElement("button"); b.type = "button"; b.className = "hate-bubble"; b.textContent = txt;
-        const x = 40 + (i % 3) * Math.min(240, (r.width - 180) / 2.2) + Math.random() * 40;
-        const y = 60 + Math.floor(i / 3) * 180 + Math.random() * 50;
+        const columns = r.width < 520 ? 2 : 3;
+        const cellWidth = arena.clientWidth / columns;
+        const cellHeight = arena.clientHeight / (6 / columns);
+        arena.appendChild(b);
+        const x = (i % columns) * cellWidth + (cellWidth - b.offsetWidth) * (0.25 + Math.random() * 0.5);
+        const y = Math.floor(i / columns) * cellHeight + (cellHeight - b.offsetHeight) * (0.25 + Math.random() * 0.5);
         b.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
         b.addEventListener("click", () => {
           startTimerIfNeeded(); Sound.click(); b.remove(); left -= 1; spawnFloat("삭제!", x, y);
@@ -268,7 +272,6 @@ window.STAGES_CH3 = [
             setDialogue("악플 다 지워줬네... 감동이야, 이제 눌러도 돼!", "defeated");
           } else setDialogue(`아직 악플 ${left}개 남았어...`, "normal");
         });
-        arena.appendChild(b);
       });
     },
   },

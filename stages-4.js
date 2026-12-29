@@ -278,26 +278,39 @@ window.STAGES_CH4 = [
       runner.style.top = "36px"; arena.appendChild(runner);
 
       const card = document.createElement("div"); card.className = "center-card"; card.style.top = "62%";
-      card.innerHTML = `<div style="font-weight:700">입력할 문장 (<span id="tp-cnt">1/3</span>): <span id="tp-word" style="color:var(--accent-red)">${phrases[0]}</span></div><input type="text" class="captcha-input" id="tp-inp" placeholder="입력 후 Enter..." autocomplete="off" />`;
+      card.innerHTML = `<div style="font-weight:700">입력할 문장 (<span id="tp-cnt">1/3</span>): <span id="tp-word" style="color:var(--accent-red)">${phrases[0]}</span></div><input type="text" class="captcha-input" id="tp-inp" placeholder="띄어쓰기까지 그대로" autocomplete="off" enterkeyhint="send" /><button type="button" class="ghost-btn" id="tp-send">발사</button>`;
       arena.appendChild(card);
       const inp = card.querySelector("#tp-inp"), word = card.querySelector("#tp-word"), cnt = card.querySelector("#tp-cnt");
-      setTimeout(() => inp.focus(), 50);
-
-      inp.addEventListener("keydown", (e) => {
+      if (matchMedia("(pointer:fine)").matches) inp.focus({preventScroll:true});
+      function submit() {
         startTimerIfNeeded();
-        if (e.key === "Enter") {
-          if (inp.value.trim() === phrases[idx]) {
-            Sound.hit(); idx += 1; bx = Math.max(24, bx - 140); inp.value = "";
-            if (idx >= phrases.length) { cancelAnimationFrame(rafId); advanceStage(); }
-            else { word.textContent = phrases[idx]; cnt.textContent = `${idx + 1}/3`; setDialogue("으악 발이 묶였다! 계속 뛸 거야!", "smug"); }
-          } else { Sound.buzz(); shakeArena(); }
+        if (inp.value.trim() !== phrases[idx]) {
+          Sound.buzz();
+          shakeArena();
+          inp.focus();
+          return;
         }
+        Sound.hit();
+        idx += 1;
+        bx = Math.max(24, bx - 140);
+        inp.value = "";
+        if (idx >= phrases.length) return advanceStage();
+        word.textContent = phrases[idx];
+        cnt.textContent = (idx + 1) + "/3";
+        setDialogue("으악 발이 묶였다! 계속 뛸 거야!", "smug");
+        inp.focus();
+      }
+      card.querySelector("#tp-send").onclick = submit;
+      inp.addEventListener("keydown", e => {
+        if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        if (!e.repeat) submit();
       });
 
       const loop = (now) => {
         const dt = Math.min(0.032, (now - last) / 1000); last = now;
         const r = arena.getBoundingClientRect();
-        bx += 42 * dt;
+        bx += Math.min(42, (r.width - 154) / 10) * dt;
         if (bx > r.width - 130) {
           Sound.sadTrombone(); shakeArena(); bx = 24; idx = 0; word.textContent = phrases[0]; cnt.textContent = "1/3"; inp.value = "";
           addTroll("탈주 성공 ㅋㅋ", r.width - 140, 60); setDialogue("ㅋㅋㅋ 탈출 성공! 처음부터 다시 잡아봐!", "smug");
@@ -393,7 +406,7 @@ window.STAGES_CH4 = [
       boss.style.transform = `translate3d(${Math.round((r.width - 168) / 2)}px, ${Math.round((r.height - 60) / 2)}px, 0)`;
       arena.appendChild(boss);
 
-      const coords = [{ x: 26, y: 36 }, { x: r.width - 130, y: 36 }, { x: 26, y: r.height - 76 }, { x: r.width - 130, y: r.height - 76 }];
+      const coords = [{ x: 26, y: 58 }, { x: r.width - 130, y: 58 }, { x: 26, y: r.height - 76 }, { x: r.width - 130, y: r.height - 76 }];
       let sealsLeft = 4, timeLeft = 10.0, started = false;
       const sealEls = [];
 

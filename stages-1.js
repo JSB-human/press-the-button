@@ -359,7 +359,8 @@ window.STAGES_CH1 = [
           let px = clamp(def.x, 16, rect.width - 84), py = clamp(def.y, 16, rect.height - 70), dodged = false;
           p.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0)`;
           let dragging = false, ox = 0, oy = 0;
-          p.addEventListener("pointerenter", () => {
+          p.addEventListener("pointerenter", e => {
+            if (e.pointerType === "touch") return;
             if (def.slot === 3 && !dodged && filledCount >= 3) {
               dodged = true; Sound.dodge(); px = px > rect.width / 2 ? 40 : rect.width - 110; py = 40;
               p.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0)`;
@@ -368,6 +369,7 @@ window.STAGES_CH1 = [
           });
           p.addEventListener("pointerdown", (e) => { startTimerIfNeeded(); dragging = true; const a = arena.getBoundingClientRect(); ox = e.clientX - a.left - px; oy = e.clientY - a.top - py; p.setPointerCapture(e.pointerId); p.style.zIndex = "30"; });
           p.addEventListener("pointermove", (e) => { if (!dragging) return; const a = arena.getBoundingClientRect(); px = clamp(e.clientX - a.left - ox, 6, a.width - 72); py = clamp(e.clientY - a.top - oy, 6, a.height - 58); p.style.transform = `translate3d(${Math.round(px)}px, ${Math.round(py)}px, 0)`; });
+          p.addEventListener("pointercancel", () => { dragging = false; p.style.zIndex = "10"; });
           p.addEventListener("pointerup", (e) => {
             if (!dragging) return; dragging = false; p.style.zIndex = "10";
             const br = board.getBoundingClientRect();
@@ -395,7 +397,7 @@ window.STAGES_CH1 = [
   // 6. 무궁화 꽃이 피었습니다
   {
     title: "6단계: 무궁화 꽃이 피었습니다",
-    subtitle: "눈이 감겨 있을 때만 마우스를 움직이세요! 감시 중일 때 움직이면 탈락입니다.",
+    subtitle: "안 볼 때만 움직이거나 터치하세요. 걸리면 출발선에서 다시 시작하세요.",
     intro: "무궁화 꽃이 피었습니다~ 빨간불에 1픽셀이라도 움직이면 바로 걸린다!",
     fakeHint: "힌트: 마우스에서 손을 떼고 숨도 참으세요.",
     hint: "'안 보는 중'일 때 오른쪽 버튼으로 커서를 옮기고, '감시 중!'으로 바뀌면 마우스를 완전히 멈추세요!",
@@ -412,7 +414,7 @@ window.STAGES_CH1 = [
       const eyeBox = document.createElement("div"); eyeBox.className = "rlgl-eye-box"; eyeBox.textContent = "안 보는 중 — 움직여도 됨";
       arena.appendChild(eyeBox);
       const btn = document.createElement("button"); btn.type = "button"; btn.className = "target-btn"; btn.textContent = "버튼 누르기";
-      const bx = Math.max(160, r.width - 200), by = (r.height - 60) / 2;
+      const bx = Math.min(r.width - 164, Math.max(160, r.width - 200)), by = (r.height - 60) / 2;
       btn.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(by)}px, 0)`;
       arena.appendChild(btn);
 

@@ -35,7 +35,7 @@ window.STAGES_CH5 = [
     subtitle: "5초 뒤에 광고를 건너뛸 수 있습니다... 근데 시간이 점점 느려집니다.",
     intro: "5초만 기다리세요~ 0.9초... 0.89초... 0.889초...",
     fakeHint: "힌트: 제논의 역설 때문에 영원히 0초가 안 됩니다.",
-    hint: "타이머가 1초 아래로 떨어졌을 때, 오른쪽 위 작은 '✕' 버튼을 클릭해 광고를 강제 종료하세요!",
+    hint: "기다릴 필요 없어요. 게임 속 보험 창 오른쪽 위 ‘✕’를 누르세요!",
     mount(ctx) {
       const { arena, startTimerIfNeeded, addTroll, setDialogue, advanceStage, addCleanup } = ctx;
       const card = document.createElement("div"); card.className = "center-card";
@@ -154,7 +154,7 @@ window.STAGES_CH5 = [
       const q4 = document.createElement("div"); q4.className = "quad-cell";
       const q4b = document.createElement("button"); q4b.type = "button"; q4b.className = "target-btn is-tiny"; q4b.style.position = "relative"; q4b.textContent = "도망 버튼";
       let q4d = false;
-      q4b.addEventListener("pointerenter", () => { if (!q4d) { q4d = true; Sound.dodge(); q4b.style.transform = "translate3d(45px,-22px,0)"; } });
+      q4b.addEventListener("pointerenter", () => { if (!q4d) { q4d = true; Sound.dodge(); q4b.style.transform = "translate3d(18px,-16px,0)"; } });
       q4b.addEventListener("click", () => { startTimerIfNeeded(); markDone(q4); });
       q4.appendChild(q4b);
 
@@ -289,7 +289,7 @@ window.STAGES_CH5 = [
         if (round === 0) {
           const b = document.createElement("button"); b.type = "button"; b.className = "target-btn"; b.textContent = "1차: 도망 버튼";
           let d = 0; b.style.transform = `translate3d(${Math.round(r.width / 2 - 84)}px, 190px, 0)`;
-          b.addEventListener("pointerenter", () => { if (d < 2) { d++; Sound.dodge(); b.style.transform = `translate3d(${d === 1 ? 40 : r.width - 210}px, ${d === 1 ? 80 : 320}px, 0)`; } });
+          b.addEventListener("pointerenter", () => { if (d < 2) { d++; Sound.dodge(); b.style.transform = `translate3d(${d === 1 ? 40 : r.width - 210}px, ${d === 1 ? 80 : Math.min(320, r.height - 92)}px, 0)`; } });
           b.addEventListener("click", () => { startTimerIfNeeded(); Sound.coin(); round = 1; nextRound(); });
           arena.appendChild(b);
         } else if (round === 1) {
@@ -321,7 +321,7 @@ window.STAGES_CH5 = [
     subtitle: "대망의 마지막 단계! 회전 방패, 화면 반전, 가짜 엔딩을 모두 뚫고 HP 8을 깎으세요!",
     intro: "49단계를 전부 뚫고 여기까지 오다니... 내 최후의 모든 억까를 보여주마!!",
     fakeHint: "힌트: 가짜 50단계 클리어 화면에 절대 속지 마세요!",
-    hint: "방패 4개 사이로 8번 명중시키세요! 중간에 뜨는 가짜 50단계 엔딩의 '우승 보상 받기'를 눌러 사기를 깨부수면 마지막 HP가 남습니다!",
+    hint: "방패 4개 사이로 8번 명중시키세요! 중간에 뜨는 가짜 50단계 엔딩의 '전설의 트로피 받기'를 눌러 사기를 깨부수면 마지막 HP가 남습니다!",
     mount(ctx) {
       const { arena, startTimerIfNeeded, addTroll, setDialogue, shakeArena, spawnConfetti, advanceStage, addCleanup } = ctx;
       const hud = document.createElement("div"); hud.className = "boss-hud";

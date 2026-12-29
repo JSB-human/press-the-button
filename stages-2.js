@@ -64,7 +64,7 @@ window.STAGES_CH2 = [
   // 12. 거꾸로 세상
   {
     title: "12단계: 거꾸로 세상",
-    subtitle: "이 무대 안에서는 마우스가 정반대로 움직입니다. 빨간 반전 커서로 버튼을 누르세요!",
+    subtitle: "빨간 커서는 정반대로 움직여요. 목표에 맞춰 클릭하거나 손을 떼세요.",
     intro: "왼쪽으로 가면 오른쪽, 위로 가면 아래! 뇌 정지 올 준비 됐어?",
     fakeHint: "힌트: 마우스를 거꾸로 쥐면... 그래도 헷갈립니다 ㅋㅋ",
     hint: "빨간 커서 아이콘이 버튼 위에 올라갔을 때 클릭하세요! 검은 '자폭' 버튼은 피하세요.",
@@ -106,7 +106,7 @@ window.STAGES_CH2 = [
   // 13. 정전
   {
     title: "13단계: 정전 (배터리 방전 중)",
-    subtitle: "손전등 배터리가 빠르게 닳습니다! 함정 버튼을 피해 진짜 버튼을 찾으세요.",
+    subtitle: "손가락이나 마우스를 움직여 비추세요. 함정을 피하고 진짜 버튼을 누르세요.",
     intro: "딸깍! 불 껐지롱~ 아, 그리고 네 손전등 배터리 5% 남았대 ㅋㅋ",
     fakeHint: "힌트: 모니터 밝기를 100%로 올려도 똑같이 어둡습니다.",
     hint: "왼쪽 위 '충전' 버튼으로 배터리를 채우면서 찾으세요. '함정 버튼'이 아닌 '진짜 버튼'을 찾아야 합니다!",
@@ -114,8 +114,17 @@ window.STAGES_CH2 = [
       const { arena, startTimerIfNeeded, addTroll, setDialogue, shakeArena, advanceStage, addCleanup } = ctx;
       Sound.switchOff();
       arena.classList.add("is-touch-drag");
-      const r = arena.getBoundingClientRect(), bw = 168, bh = 60;
-      const spots = [{ x: 40, y: 80 }, { x: Math.max(40, r.width - bw - 40), y: 70 }, { x: 40, y: Math.max(80, r.height - bh - 44) }, { x: Math.max(40, r.width - bw - 40), y: Math.max(80, r.height - bh - 44) }, { x: (r.width - bw) / 2, y: (r.height - bh) / 2 + 20 }];
+      const r = arena.getBoundingClientRect();
+      const bw = Math.min(168, Math.floor((arena.clientWidth - 24) / 2)), bh = 60;
+      arena.style.setProperty("--torch-width", bw + "px");
+      addCleanup(() => arena.style.removeProperty("--torch-width"));
+      const left = 8, right = arena.clientWidth - bw - 8;
+      const bottom = r.height - bh - 26;
+      const spots = [
+        { x: left, y: 66 }, { x: right, y: 66 },
+        { x: left, y: bottom }, { x: right, y: bottom },
+        { x: (r.width - bw) / 2, y: (66 + bottom) / 2 },
+      ];
       const hud = document.createElement("div"); hud.className = "battery-hud";
       hud.innerHTML = `<span id="bat-txt">배터리 100%</span><button type="button" class="battery-btn" id="bat-charge">충전</button>`;
       arena.appendChild(hud);
@@ -149,7 +158,8 @@ window.STAGES_CH2 = [
       };
       const drainId = setInterval(() => { battery = Math.max(8, battery - 4.2); updateLight(); }, 250);
       updateLight(); arena.addEventListener("pointermove", onMove);
-      addCleanup(() => { clearInterval(drainId); arena.removeEventListener("pointermove", onMove); });
+      arena.addEventListener("pointerdown", onMove);
+      addCleanup(() => { clearInterval(drainId); arena.removeEventListener("pointerdown", onMove); arena.removeEventListener("pointermove", onMove); });
     },
   },
 
@@ -328,7 +338,7 @@ window.STAGES_CH2 = [
   // 18. NEW: 슬로우 모션 늪 (0.5초 지연 커서)
   {
     title: "18단계: 렉 걸린 커서 (지연 시간 0.5초)",
-    subtitle: "인터넷 핑이 500ms입니다! 느리게 따라오는 빨간 커서가 버튼에 닿을 때 클릭하세요.",
+    subtitle: "버튼 위에서 기다리세요. 빨간 커서가 따라오면 클릭하거나 손을 떼세요.",
     intro: "렉 걸렸지롱~ 핑 500ms의 매운맛을 봐라!",
     fakeHint: "힌트: 공유기를 껐다 켜도 똑같습니다.",
     hint: "진짜 마우스를 버튼 위에 올려두고, 빨간 커서가 천천히 따라와 버튼 위로 올라올 때까지 기다렸다가 클릭하세요!",
@@ -359,10 +369,13 @@ window.STAGES_CH2 = [
           cancelAnimationFrame(rafId); spawnFloat("렉 돌파!", cx, cy); advanceStage();
         } else { Sound.buzz(); addTroll("렉 빗나감!", cx, cy - 12); setDialogue("아직 빨간 커서가 도착 안 했잖아! 기다려!", "smug"); }
       };
-      arena.addEventListener("click", onClick);
+      const release = e => { if (e.pointerType === "touch") onClick(); };
+      const click = e => { if (e.pointerType !== "touch") onClick(); };
+      arena.addEventListener("pointerup", release);
+      arena.addEventListener("click", click);
       const loop = () => { cx += (tx - cx) * 0.055; cy += (ty - cy) * 0.055; lagCursor.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`; rafId = requestAnimationFrame(loop); };
       rafId = requestAnimationFrame(loop);
-      addCleanup(() => { cancelAnimationFrame(rafId); arena.removeEventListener("pointermove", onMove); arena.removeEventListener("pointerdown", onMove); arena.removeEventListener("click", onClick); });
+      addCleanup(() => { cancelAnimationFrame(rafId); arena.removeEventListener("pointermove", onMove); arena.removeEventListener("pointerdown", onMove); arena.removeEventListener("pointerup", release); arena.removeEventListener("click", click); });
     },
   },
 

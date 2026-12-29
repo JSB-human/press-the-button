@@ -449,6 +449,7 @@
   }
 
   function showVictory() {
+    toastStack.replaceChildren();
     runCleanups();
     stopTimer();
     Sound.victory();
